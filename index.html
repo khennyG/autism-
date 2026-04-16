@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Toileting Event Prediction for Autism Caregivers - Kehinde Obidele</title>
+<meta name="description" content="A longitudinal machine learning study predicting toileting events for caregivers of individuals with severe autism, using 5 years of data and 262,944 observations.">
+<meta property="og:title" content="Personalized Prediction of Toileting Events - Kehinde Obidele">
+<meta property="og:description" content="Can machine learning predict when a toileting event is likely, using data a caregiver could realistically collect? Explore the full research.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;1,400;1,600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════
+   CSS RESET & BASE
+   ═══════════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{font-family:'Inter',system-ui,-apple-system,sans-serif;color:var(--charcoal);background:var(--white);line-height:1.7;overflow-x:hidden}
+img{max-width:100%;height:auto;display:block}
+a{color:var(--teal);text-decoration:none;transition:color .2s}
+a:hover{color:var(--coral)}
+
+/* ═══════════════════════════════════════════════
+   DESIGN TOKENS
+   ═══════════════════════════════════════════════ */
+:root{
+  --navy:#1B2A4A;
+  --navy-deep:#0F1A30;
+  --coral:#C8102E;
+  --coral-dark:#8B0A1E;
+  --teal:#2C6E91;
+  --teal-light:#3A8DB5;
+  --green:#3D7A5A;
+  --green-light:#4CA77B;
+  --cream:#FAF8F5;
+  --white:#FFFFFF;
+  --charcoal:#2D2A26;
+  --muted:#7A7570;
+  --light:#F0EDEA;
+  --border:#E8E5E2;
+  --shadow-sm:0 2px 8px rgba(27,42,74,.06);
+  --shadow-md:0 4px 24px rgba(27,42,74,.08);
+  --shadow-lg:0 8px 40px rgba(27,42,74,.12);
+  --shadow-xl:0 16px 64px rgba(27,42,74,.16);
+  --radius:12px;
+  --radius-lg:20px;
+  --max-w:900px;
+  --max-w-wide:1100px;
+}
+
+/* ═══════════════════════════════════════════════
+   PROGRESS BAR
+   ═══════════════════════════════════════════════ */
+.progress-bar{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--coral),var(--teal));z-index:10001;width:0;transition:width .15s linear}
+
+/* ═══════════════════════════════════════════════
+   NAVIGATION
+   ═══════════════════════════════════════════════ */
+.nav{position:fixed;top:0;left:0;right:0;z-index:10000;padding:0 2rem;height:60px;display:flex;align-items:center;justify-content:space-between;transition:background .3s,box-shadow .3s,backdrop-filter .3s}
+.nav.scrolled{background:rgba(255,255,255,.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 1px 12px rgba(0,0,0,.08)}
+.nav-logo{display:flex;align-items:center;gap:10px;font-family:'Playfair Display',Georgia,serif;font-weight:700;font-size:.95rem;color:var(--white);transition:color .3s}
+.nav.scrolled .nav-logo{color:var(--navy)}
+.nav-logo img{height:32px;width:auto;border-radius:4px}
+.nav-links{display:flex;gap:1.5rem;align-items:center}
+.nav-links a{font-size:.8rem;font-weight:600;color:rgba(255,255,255,.8);letter-spacing:.3px;transition:color .2s;text-transform:uppercase}
+.nav.scrolled .nav-links a{color:var(--muted)}
+.nav-links a:hover,.nav-links a.active{color:var(--coral)}
+.nav-toggle{display:none;background:none;border:none;cursor:pointer;padding:4px}
+.nav-toggle span{display:block;width:22px;height:2px;background:var(--white);margin:5px 0;transition:all .3s}
+.nav.scrolled .nav-toggle span{background:var(--navy)}
+
+/* ═══════════════════════════════════════════════
+   TYPOGRAPHY
+   ═══════════════════════════════════════════════ */
+.serif{font-family:'Playfair Display',Georgia,serif}
+h1,h2,h3{font-family:'Playfair Display',Georgia,serif;line-height:1.2}
+.section-label{display:inline-flex;align-items:center;gap:8px;font-family:'Inter',sans-serif;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--coral);margin-bottom:1rem}
+.section-label::before{content:'';width:32px;height:2px;background:var(--coral)}
+.section-title{font-size:clamp(2rem,4vw,3rem);font-weight:700;color:var(--navy);margin-bottom:1.5rem;line-height:1.15}
+.section-subtitle{font-size:1.15rem;color:var(--muted);max-width:700px;line-height:1.7}
+.body-text{font-size:1.05rem;line-height:1.8;color:var(--charcoal);max-width:var(--max-w)}
+.body-text+.body-text{margin-top:1.25rem}
+.stat{color:var(--coral);font-weight:700}
+.highlight{color:var(--teal);font-weight:600}
+
+/* ═══════════════════════════════════════════════
+   SECTIONS
+   ═══════════════════════════════════════════════ */
+section{padding:6rem 2rem}
+.container{max-width:var(--max-w-wide);margin:0 auto}
+.bg-cream{background:var(--cream)}
+.bg-white{background:var(--white)}
+.bg-navy{background:linear-gradient(135deg,var(--navy) 0%,var(--navy-deep) 100%);color:var(--white)}
+.bg-navy .section-label{color:rgba(200,16,46,.9)}
+.bg-navy .section-label::before{background:rgba(200,16,46,.9)}
+.bg-navy .section-title{color:var(--white)}
+.bg-navy .section-subtitle{color:rgba(255,255,255,.7)}
+.bg-navy .body-text{color:rgba(255,255,255,.85)}
+
+/* ═══════════════════════════════════════════════
+   HERO
+   ═══════════════════════════════════════════════ */
+.hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:linear-gradient(135deg,var(--navy) 0%,#1a3a5c 40%,var(--navy-deep) 100%);color:var(--white);position:relative;overflow:hidden;padding:2rem}
+.hero::before{content:'';position:absolute;top:-50%;right:-30%;width:80%;height:200%;background:radial-gradient(ellipse,rgba(44,110,145,.15) 0%,transparent 70%);pointer-events:none}
+.hero::after{content:'';position:absolute;bottom:-40%;left:-20%;width:60%;height:150%;background:radial-gradient(ellipse,rgba(200,16,46,.08) 0%,transparent 70%);pointer-events:none}
+.hero-content{position:relative;z-index:1;max-width:850px}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:50px;padding:8px 20px;font-size:.75rem;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,.8);margin-bottom:2rem;backdrop-filter:blur(10px)}
+.hero h1{font-size:clamp(2rem,5vw,3.5rem);font-weight:800;line-height:1.1;margin-bottom:1.5rem;letter-spacing:-.5px}
+.hero h1 .accent{color:#E8A830}
+.hero-author{font-size:1.15rem;color:rgba(255,255,255,.8);margin-bottom:.5rem;font-weight:500}
+.hero-affiliation{font-size:.9rem;color:rgba(255,255,255,.5);margin-bottom:3rem}
+.hero-cta{display:inline-flex;align-items:center;gap:10px;background:var(--coral);color:var(--white);padding:14px 32px;border-radius:50px;font-weight:600;font-size:1rem;transition:transform .2s,box-shadow .2s;box-shadow:0 4px 20px rgba(200,16,46,.35)}
+.hero-cta:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(200,16,46,.45);color:var(--white)}
+.hero-scroll{position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;color:rgba(255,255,255,.4);font-size:.7rem;letter-spacing:1px;text-transform:uppercase}
+.hero-scroll .arrow{width:20px;height:20px;border-right:2px solid rgba(255,255,255,.4);border-bottom:2px solid rgba(255,255,255,.4);transform:rotate(45deg);animation:bobble 2s infinite}
+@keyframes bobble{0%,100%{transform:rotate(45deg) translateY(0)}50%{transform:rotate(45deg) translateY(6px)}}
+
+/* ═══════════════════════════════════════════════
+   STAT CARDS
+   ═══════════════════════════════════════════════ */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1.5rem;margin:3rem 0}
+.stat-card{background:var(--white);border-radius:var(--radius);padding:2rem 1.5rem;text-align:center;box-shadow:var(--shadow-md);border-top:3px solid var(--teal);transition:transform .3s,box-shadow .3s}
+.stat-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg)}
+.stat-card .number{font-family:'Playfair Display',Georgia,serif;font-size:2.5rem;font-weight:800;color:var(--navy);line-height:1;margin-bottom:.5rem}
+.stat-card .label{font-size:.8rem;color:var(--muted);font-weight:500;text-transform:uppercase;letter-spacing:.5px}
+.stat-card:nth-child(2){border-top-color:var(--coral)}
+.stat-card:nth-child(3){border-top-color:var(--green)}
+.stat-card:nth-child(4){border-top-color:#E8A830}
+.stat-card:nth-child(5){border-top-color:var(--teal-light)}
+
+/* ═══════════════════════════════════════════════
+   FIGURE CARDS
+   ═══════════════════════════════════════════════ */
+.figure-card{background:var(--white);border-radius:var(--radius-lg);box-shadow:var(--shadow-md);overflow:hidden;margin:3rem auto;max-width:var(--max-w);transition:box-shadow .3s}
+.figure-card:hover{box-shadow:var(--shadow-lg)}
+.figure-card.wide{max-width:var(--max-w-wide)}
+.figure-header{display:flex;align-items:center;gap:12px;padding:1.25rem 1.75rem;border-bottom:1px solid var(--border)}
+.figure-badge{display:inline-flex;align-items:center;justify-content:center;min-width:70px;padding:4px 14px;border-radius:50px;background:linear-gradient(135deg,var(--teal),var(--teal-light));color:var(--white);font-size:.7rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase;flex-shrink:0}
+.figure-badge.phase1a{background:linear-gradient(135deg,var(--teal),var(--teal-light))}
+.figure-badge.phase1b{background:linear-gradient(135deg,#2C6E91,#4CA77B)}
+.figure-badge.phase2{background:linear-gradient(135deg,#8B6CAE,#B088C9)}
+.figure-badge.phase3{background:linear-gradient(135deg,var(--coral),#E05050)}
+.figure-badge.phase3b{background:linear-gradient(135deg,var(--green),var(--green-light))}
+.figure-title{font-family:'Playfair Display',Georgia,serif;font-size:1.05rem;font-weight:600;color:var(--navy)}
+.figure-img-wrap{padding:1.5rem;background:var(--cream);cursor:zoom-in}
+.figure-img-wrap img{border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.06);width:100%}
+.figure-caption{padding:1.5rem 1.75rem;border-top:1px solid var(--border)}
+.figure-caption p{font-size:1rem;line-height:1.75;color:var(--charcoal)}
+
+/* Side-by-side figures */
+.figures-row{display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin:3rem auto;max-width:var(--max-w-wide)}
+.figures-row .figure-card{margin:0;max-width:none}
+
+/* ═══════════════════════════════════════════════
+   KEY FINDING CALLOUTS
+   ═══════════════════════════════════════════════ */
+.key-finding{background:linear-gradient(135deg,rgba(44,110,145,.06),rgba(44,110,145,.02));border-left:4px solid var(--teal);border-radius:0 var(--radius) var(--radius) 0;padding:1.5rem 2rem;margin:2.5rem auto;max-width:var(--max-w)}
+.key-finding p{font-size:1.05rem;line-height:1.75;color:var(--charcoal)}
+.key-finding strong{color:var(--coral)}
+.key-finding.green{border-left-color:var(--green);background:linear-gradient(135deg,rgba(61,122,90,.06),rgba(61,122,90,.02))}
+.key-finding.coral{border-left-color:var(--coral);background:linear-gradient(135deg,rgba(200,16,46,.04),rgba(200,16,46,.01))}
+.key-finding.green strong{color:var(--green)}
+
+/* ═══════════════════════════════════════════════
+   FEATURE SET BOXES
+   ═══════════════════════════════════════════════ */
+.feature-sets{display:grid;grid-template-columns:repeat(3,1fr);gap:1.25rem;margin:2.5rem auto;max-width:var(--max-w)}
+.fs-box{border-radius:var(--radius);padding:1.5rem;text-align:center;color:var(--white)}
+.fs-box h4{font-family:'Playfair Display',serif;font-size:1.2rem;margin-bottom:.5rem}
+.fs-box p{font-size:.85rem;opacity:.9;line-height:1.5}
+.fs-a{background:linear-gradient(135deg,var(--teal),var(--teal-light))}
+.fs-b{background:linear-gradient(135deg,var(--coral),#E05050)}
+.fs-c{background:linear-gradient(135deg,var(--green),var(--green-light))}
+
+/* ═══════════════════════════════════════════════
+   RESULTS TABLE
+   ═══════════════════════════════════════════════ */
+.results-table-wrap{overflow-x:auto;margin:2.5rem auto;max-width:var(--max-w);border-radius:var(--radius);box-shadow:var(--shadow-md)}
+.results-table{width:100%;border-collapse:collapse;font-size:.9rem}
+.results-table th{background:var(--navy);color:var(--white);padding:12px 16px;text-align:left;font-weight:600;font-size:.8rem;text-transform:uppercase;letter-spacing:.5px}
+.results-table td{padding:10px 16px;border-bottom:1px solid var(--border)}
+.results-table tr:nth-child(even) td{background:var(--cream)}
+.results-table tr:hover td{background:rgba(44,110,145,.05)}
+.results-table .imp{color:var(--green);font-weight:700}
+
+/* ═══════════════════════════════════════════════
+   CONCLUSION CARDS
+   ═══════════════════════════════════════════════ */
+.conclusion-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.5rem;margin:3rem 0}
+.conclusion-card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);border-radius:var(--radius);padding:2rem;backdrop-filter:blur(10px)}
+.conclusion-card .num{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:var(--coral);color:var(--white);font-family:'Playfair Display',serif;font-weight:700;font-size:1rem;margin-bottom:1rem}
+.conclusion-card h4{font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--white);margin-bottom:.75rem}
+.conclusion-card p{font-size:.9rem;color:rgba(255,255,255,.7);line-height:1.7}
+
+/* ═══════════════════════════════════════════════
+   COMPARISON BOXES
+   ═══════════════════════════════════════════════ */
+.comparison{display:grid;grid-template-columns:1fr auto 1fr;align-items:stretch;gap:0;margin:3rem auto;max-width:700px}
+.compare-box{border-radius:var(--radius);padding:2rem;text-align:center}
+.compare-old{background:#FFF5F5;border:2px solid var(--coral)}
+.compare-new{background:#F0FFF4;border:2px solid var(--green)}
+.compare-vs{display:flex;align-items:center;justify-content:center;padding:0 1rem}
+.compare-vs span{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:var(--navy);color:var(--white);font-family:'Playfair Display',serif;font-weight:700;font-size:.8rem}
+.compare-box .icon{font-size:2rem;margin-bottom:.75rem}
+.compare-box h4{font-family:'Playfair Display',serif;font-size:1rem;margin-bottom:.5rem}
+.compare-box p{font-size:.85rem;line-height:1.5;color:var(--muted)}
+.compare-old h4{color:var(--coral)}
+.compare-new h4{color:var(--green)}
+
+/* ═══════════════════════════════════════════════
+   LIGHTBOX
+   ═══════════════════════════════════════════════ */
+.lightbox{position:fixed;inset:0;background:rgba(15,26,48,.95);display:flex;align-items:center;justify-content:center;z-index:20000;cursor:zoom-out;padding:2rem;animation:fadeIn .2s ease}
+.lightbox img{max-width:95%;max-height:92vh;border-radius:8px;box-shadow:0 0 80px rgba(0,0,0,.5);object-fit:contain}
+.lightbox-close{position:absolute;top:1.5rem;right:2rem;color:white;font-size:2rem;cursor:pointer;opacity:.7;transition:opacity .2s;background:none;border:none;font-family:inherit}
+.lightbox-close:hover{opacity:1}
+.lightbox-hint{position:absolute;bottom:1.5rem;left:50%;transform:translateX(-50%);color:rgba(255,255,255,.4);font-size:.75rem;letter-spacing:1px;text-transform:uppercase}
+
+/* ═══════════════════════════════════════════════
+   ANIMATIONS
+   ═══════════════════════════════════════════════ */
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+[data-animate]{opacity:0;transform:translateY(30px);transition:opacity .7s ease,transform .7s ease}
+[data-animate].visible{opacity:1;transform:translateY(0)}
+[data-animate-delay="1"]{transition-delay:.1s}
+[data-animate-delay="2"]{transition-delay:.2s}
+[data-animate-delay="3"]{transition-delay:.3s}
+[data-animate-delay="4"]{transition-delay:.4s}
+
+/* ═══════════════════════════════════════════════
+   FOOTER
+   ═══════════════════════════════════════════════ */
+.site-footer{background:var(--navy-deep);color:rgba(255,255,255,.5);padding:3rem 2rem;text-align:center}
+.site-footer .refs{max-width:800px;margin:0 auto;font-size:.75rem;line-height:1.8;text-align:left}
+.site-footer .refs h4{color:var(--white);font-family:'Playfair Display',serif;font-size:1rem;margin-bottom:1rem}
+.site-footer .bottom{margin-top:2rem;padding-top:1.5rem;border-top:1px solid rgba(255,255,255,.1);font-size:.8rem}
+.site-footer a{color:rgba(255,255,255,.6)}
+.site-footer a:hover{color:var(--white)}
+
+/* ═══════════════════════════════════════════════
+   DIVIDERS
+   ═══════════════════════════════════════════════ */
+.section-divider{height:4px;background:linear-gradient(90deg,var(--coral),#E8A830,var(--teal));border:none;margin:0}
+
+/* ═══════════════════════════════════════════════
+   RESPONSIVE
+   ═══════════════════════════════════════════════ */
+@media(max-width:900px){
+  .figures-row{grid-template-columns:1fr}
+  .feature-sets{grid-template-columns:1fr}
+  .comparison{grid-template-columns:1fr;gap:1rem}
+  .compare-vs{padding:.5rem 0}
+  .compare-vs span{transform:rotate(90deg)}
+  .nav-links{display:none;position:fixed;top:60px;left:0;right:0;background:var(--white);flex-direction:column;padding:1.5rem;gap:1rem;box-shadow:var(--shadow-lg)}
+  .nav-links.open{display:flex}
+  .nav-links a{color:var(--navy)!important;font-size:.9rem}
+  .nav-toggle{display:block}
+  .conclusion-grid{grid-template-columns:1fr}
+  section{padding:4rem 1.25rem}
+}
+@media(max-width:600px){
+  .stats-grid{grid-template-columns:repeat(2,1fr);gap:1rem}
+  .stat-card .number{font-size:2rem}
+  .hero h1{font-size:1.75rem}
+}
+</style>
+</head>
+<body>
+
+<!-- ████████████████████████████████████████████████
+     PROGRESS BAR
+     ████████████████████████████████████████████████ -->
+<div class="progress-bar" id="progressBar"></div>
+
+<!-- ████████████████████████████████████████████████
+     NAVIGATION
+     ████████████████████████████████████████████████ -->
+<nav class="nav" id="mainNav">
+  <div class="nav-logo"></div>
+  <div class="nav-links" id="navLinks">
+    <a href="#question">The Question</a>
+    <a href="#data">The Data</a>
+    <a href="#rhythm">Patterns</a>
+    <a href="#signals">Signals</a>
+    <a href="#models">Models</a>
+    <a href="#test">Results</a>
+    <a href="#impact">Impact</a>
+  </div>
+  <button class="nav-toggle" id="navToggle" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<!-- ████████████████████████████████████████████████
+     HERO
+     ████████████████████████████████████████████████ -->
+<section class="hero" id="hero">
+  <div class="hero-content">
+    <h1 class="serif">Personalized Prediction of<br>Toileting Events for Caregivers<br>of Individuals With <span class="accent">Severe Autism</span></h1>
+    <p class="hero-author">Kehinde Obidele</p>
+    <p class="hero-affiliation">MS Health Informatics &nbsp;·&nbsp; Bouvé College of Health Sciences &nbsp;·&nbsp; Northeastern University</p>
+    <a href="#question" class="hero-cta">Explore the Research &nbsp;→</a>
+  </div>
+  <div class="hero-scroll">
+    <span>Scroll to explore</span>
+    <div class="arrow"></div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ████████████████████████████████████████████████
+     SECTION: THE QUESTION
+     ████████████████████████████████████████████████ -->
+<section id="question" class="bg-white">
+  <div class="container">
+    <div data-animate>
+      <div class="section-label">The Question</div>
+      <h2 class="section-title">Every caregiver knows the weight<br>of a single question.</h2>
+    </div>
+    <div data-animate data-animate-delay="1">
+      <p class="body-text"><em>When will they need the bathroom next?</em></p>
+      <p class="body-text">For the roughly <span class="stat">35%</span> of children on the autism spectrum who have not achieved consistent toileting by age three, this question does not fade with time - it follows families into adulthood. It shapes daily routines, limits social participation, and quietly compounds the physical and emotional toll that caregiving already demands. Autism spectrum disorder affects approximately <span class="stat">1 in 36</span> children in the United States and <span class="stat">1 in 100</span> globally, meaning this burden falls on millions of families worldwide.</p>
+      <p class="body-text">Yet the tools available to these caregivers have not meaningfully changed in decades. The dominant approaches still rely on fixed schedules - prompted voiding at predetermined intervals - treating every window as equally likely to produce a voiding event regardless of fluid intake, time of day, or recent behavior. A caregiver following a fixed two-hour schedule cannot distinguish high-risk windows from low-risk ones.</p>
+      <p class="body-text">This study asked whether machine learning could do better - and whether the data needed to power such predictions was something a caregiver could realistically collect, without expensive wearable technology.</p>
+    </div>
+
+    <div class="comparison" data-animate data-animate-delay="2">
+      <div class="compare-box compare-old">
+        <div class="icon"></div>
+        <h4>Fixed Schedule</h4>
+        <p>Every 2 hours, regardless of context. No adaptation. Equal vigilance at all times. Rigid and blind to individual patterns.</p>
+      </div>
+      <div class="compare-vs"><span>vs</span></div>
+      <div class="compare-box compare-new">
+        <div class="icon"></div>
+        <h4>Predictive Model</h4>
+        <p>Adapts in real time. Concentrates alerts when events are actually likely. Learns from intake, timing, and history. Personalized.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ████████████████████████████████████████████████
+     SECTION: THE DATA
+     ████████████████████████████████████████████████ -->
+<section id="data" class="bg-cream">
+  <div class="container">
+    <div data-animate>
+      <div class="section-label">The Data</div>
+      <h2 class="section-title">Five years of one caregiver's quiet, persistent record-keeping.</h2>
+      <p class="section-subtitle">An N-of-1 longitudinal study - because toileting patterns are deeply personal.</p>
+    </div>
+
+    <div class="stats-grid" data-animate data-animate-delay="1">
+      <div class="stat-card">
+        <div class="number" data-counter="262944">262,944</div>
+        <div class="label">Observations</div>
+      </div>
+      <div class="stat-card">
+        <div class="number">5</div>
+        <div class="label">Years (2021–2025)</div>
+      </div>
+      <div class="stat-card">
+        <div class="number">60</div>
+        <div class="label">Variables Tracked</div>
+      </div>
+      <div class="stat-card">
+        <div class="number">10</div>
+        <div class="label">Minute Windows</div>
+      </div>
+      <div class="stat-card">
+        <div class="number">30</div>
+        <div class="label">Models Trained</div>
+      </div>
+    </div>
+
+    <div data-animate data-animate-delay="2">
+      <p class="body-text">This research is built on five years of continuous caregiving records from a single individual with severe autism - each observation recorded in 10-minute windows, spanning schedule and timing information, fluid and food intake logs, toileting event records, activity levels, and wearable-derived physiological measurements including heart rate and heart rate variability.</p>
+      <p class="body-text">The N-of-1 design was chosen deliberately. Toileting patterns are shaped by circadian rhythms, dietary habits, and physiological characteristics that can be learned from a sufficiently dense individual record but may not generalize across people. The goal was not to build a universal model, but to prove that <em>personalized prediction is possible</em>.</p>
+      <p class="body-text">But before building any predictive model, the most important question was: <strong>is this individual's pattern stable enough to predict?</strong></p>
+    </div>
+
+    <!-- Fig07 - Stationarity -->
+    <div class="figure-card wide" data-animate>
+      <div class="figure-header">
+        <span class="figure-badge phase1a">Fig 07</span>
+        <span class="figure-title">Daily Event Counts Over Time (2021–2025)</span>
+      </div>
+      <div class="figure-img-wrap">
+        <img src="figures/Fig07_daily_event_counts_trend.png" alt="Daily event counts for urination and bowel movements from 2021 to 2025, showing remarkable stability" loading="lazy">
+      </div>
+      <div class="figure-caption">
+        <p>This figure answers the stationarity question definitively. Over five years, urination events held steady at approximately <strong>6.0 per day</strong> (SD: 1.20), and bowel movements at <strong>1.5 per day</strong> (SD: 0.73), with no visible drift, seasonal cycle, or structural break. The 30-day rolling averages are remarkably flat. This stationarity is what makes the entire study possible - it confirms that a model trained on earlier years can legitimately be evaluated on later ones, and that this individual's toileting rhythm is a true, characterizable signal.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ████████████████████████████████████████████████
+     SECTION: DISCOVERING THE RHYTHM
+     ████████████████████████████████████████████████ -->
+<section id="rhythm" class="bg-white">
+  <div class="container">
+    <div data-animate>
+      <div class="section-label">Phase 1a - Exploratory Analysis</div>
+      <h2 class="section-title">Discovering the rhythm.</h2>
+      <p class="section-subtitle">Before any prediction, the first step was to understand the temporal patterns hidden in five years of caregiving data.</p>
+    </div>
+
+    <!-- Fig01 - Urination Hourly -->
+    <div class="figure-card" data-animate>
+      <div class="figure-header">
+        <span class="figure-badge phase1a">Fig 01</span>
+        <span class="figure-title">Distribution of Urination Events by Hour of Day</span>
+      </div>
+      <div class="figure-img-wrap">
+        <img src="figures/Fig01_urination_hourly_distribution.png" alt="Bar chart showing urination events peak sharply at 7am" loading="lazy">
+      </div>
+      <div class="figure-caption">
+        <p>The first thing that jumps out is how strongly circadian toileting is. Urination events are heavily concentrated during waking hours, with a dramatic peak at <strong>07:00</strong> - the morning wake-up transition - exceeding <strong>1,070 total events</strong> across the five-year dataset. Activity stays elevated throughout the waking period (roughly 06:00 to 20:00) and drops to near-zero overnight. This is important: <span class="stat">97.3%</span> of all urination events happen during waking hours. Any prediction system only needs to be active during this window.</p>
+      </div>
+    </div>
+
+    <!-- Fig02 - Bowel Hourly -->
+    <div class="figure-card" data-animate>
+      <div class="figure-header">
+        <span class="figure-badge phase1a">Fig 02</span>
+        <span class="figure-title">Distribution of Bowel Movement Events by Hour of Day</span>
+      </div>
+      <div class="figure-img-wrap">
+        <img src="figures/Fig02_bowel_hourly_distribution.png" alt="Bar chart showing bowel events are even more concentrated in morning hours" loading="lazy">
+      </div>
+      <div class="figure-caption">
+        <p>The bowel pattern tells a similar story but with even sharper concentration. The 07:00 hour dominates with approximately <strong>600 events</strong>, and over <span class="stat">75%</span> of all bowel events occur between 07:00 and 15:00. By late afternoon, activity drops sharply, with minimal events in the evening and near-zero overnight. This temporal concentration is actually a strong prior for prediction - it means the model does not need to search for bowel events evenly across the day; most of the signal lives in a narrow morning-to-afternoon window.</p>
+      </div>
+    </div>
+
+    <!-- Fig03 & Fig04 side by side -->
+    <div class="figures-row" data-animate>
+      <div class="figure-card">
+        <div class="figure-header">
+          <span class="figure-badge phase1a">Fig 03</span>
+          <span class="figure-title">Inter-Void Intervals (Urination)</span>
+        </div>
+        <div class="figure-img-wrap">
+          <img src="figures/Fig03_urination_intervoid_intervals.png" alt="Histogram of time between urination events, median 160 minutes" loading="lazy">
+        </div>
+        <div class="figure-caption">
+          <p>How long between voids? The distribution reveals the underlying rhythm. The median inter-void interval is <strong>160 minutes</strong> - meaning half of all consecutive urination events are separated by less than about 2.5 hours. The mean is considerably higher at 240 minutes, pulled up by long overnight intervals stretching to approximately 1,150 minutes. That 160-minute median directly informed the choice of <strong>30-minute and 60-minute prediction horizons</strong> - both fall within the window where event probability climbs as time since the last void accumulates.</p>
+        </div>
+      </div>
+      <div class="figure-card">
+        <div class="figure-header">
+          <span class="figure-badge phase1a">Fig 04</span>
+          <span class="figure-title">Inter-Event Intervals (Bowel)</span>
+        </div>
+        <div class="figure-img-wrap">
+          <img src="figures/Fig04_bowel_interevent_intervals.png" alt="Histogram of time between bowel events, median 1090 minutes" loading="lazy">
+        </div>
+        <div class="figure-caption">
+          <p>Bowel movement intervals tell a different story. The median is <strong>1,090 minutes</strong> - roughly 18 hours - reflecting a dominant once-daily rhythm. A bimodal pattern emerges: a primary peak at 1,300–1,500 minutes (the overnight gap) and a secondary cluster under 300 minutes (occasional intra-day multi-event patterns). This wider distribution is part of why bowel prediction proved more challenging than urination prediction.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fig05 - Weekday vs Weekend -->
+    <div class="figure-card" data-animate>
+      <div class="figure-header">
+        <span class="figure-badge phase1a">Fig 05</span>
+        <span class="figure-title">Urination Pattern: Weekday vs Weekend</span>
+      </div>
+      <div class="figure-img-wrap">
+        <img src="figures/Fig05_weekday_vs_weekend_urination.png" alt="Dual-line chart comparing weekday and weekend urination patterns" loading="lazy">
+      </div>
+      <div class="figure-caption">
+        <p>An interesting subtlety: weekday and weekend patterns are nearly identical in total volume (<strong>6.04 vs 5.91</strong> events per day), but the morning peak shifts about an hour later on weekends - from 06:00–07:00 to 07:00–08:00. This is consistent with a later weekend wake-up time and confirms that the circadian signal is tied to the <em>sleep-wake transition</em>, not the clock per se. A useful prediction system needs to track when the individual actually wakes up, not just what time it is.</p>
+      </div>
+    </div>
+
+    <!-- Fig06 - Circadian Heatmap -->
+    <div class="figure-card" data-animate>
+      <div class="figure-header">
+        <span class="figure-badge phase1a">Fig 06</span>
+        <span class="figure-title">Circadian Heatmap: Average Urination Events by Hour and Day of Week</span>
+      </div>
+      <div class="figure-img-wrap">
+        <img src="figures/Fig06_urination_circadian_heatmap.png" alt="Heatmap showing strong horizontal banding during waking hours across all days" loading="lazy">
+      </div>
+      <div class="figure-caption">
+        <p>This heatmap maps the average urination event rate by hour and day of week, and the patterns it reveals are striking. Strong horizontal banding appears during waking hours across all days, confirming the circadian regularity. Weekday patterns are remarkably uniform - Monday through Friday look nearly identical. The slight rightward shift on weekends (later morning peak) is visible as a subtle warm-color displacement. This is the kind of <strong>stable, learnable signal</strong> that machine learning thrives on.</p>
+      </div>
+    </div>
+
+    <div class="key-finding" data-animate>
+      <p><strong>Key Takeaway:</strong> Toileting events follow a strongly circadian pattern - <span class="stat">97.3%</span> during waking hours, peaking at 07:00, with a median inter-void interval of 160 minutes. The pattern is extraordinarily stable across five years and consistent across weekdays, with minor weekend shifts. This regularity is the foundation that makes prediction feasible.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ████████████████████████████████████████████████
+     SECTION: SIGNAL ANALYSIS
+     ████████████████████████████████████████████████ -->
+<section id="signals" class="bg-cream">
+  <div class="container">
+    <div data-animate>
+      <div class="section-label">Phase 1b - Signal Analysis</div>
+      <h2 class="section-title">The signal in the noise.</h2>
+      <p class="section-subtitle">Beyond the clock: which features carry real predictive power - and which ones don't?</p>
+    </div>
+
+    <!-- Fig12 - THE STAR FINDING -->
+    <div class="figure-card wide" data-animate>
+      <div class="figure-header">
+        <span class="figure-badge phase1b">Fig 12</span>
+        <span class="figure-title">Urination Probability by Cumulative Fluid Intake Since Last Void</span>
+      </div>
+      <div class="figure-img-wrap">
+        <img src="figures/Fig12_cumulative_intake_vs_event_probability.png" alt="Dose-response curve showing 4x increase in voiding probability with cumulative fluid intake" loading="lazy">
+      </div>
+      <div class="figure-caption">
+        <p>This is perhaps the single most important exploratory finding in the study. The probability of urination within the next 30 minutes follows a clear, monotonic dose-response curve with cumulative fluid intake since the last void. At 0–50 mL, the probability is <strong>11.9%</strong>. At 800–1,000 mL, it is <span class="stat">50.4%</span> - a nearly <strong>fourfold increase</strong>. Each intake bin shows a consistent step up, with robust sample sizes throughout (the largest bin has over 30,000 observations). The slight dip at 1,000+ mL reflects a small-sample artifact with only 515 windows. This finding established cumulative fluid intake since last void as the strongest non-temporal predictor in the dataset - and crucially, it is something a caregiver or a simple mobile app could realistically track.</p>
+      </div>
+    </div>
+
+    <!-- Fig09 - Time to void -->
+    <div class="figure-card" data-animate>
+      <div class="figure-header">
+        <span class="figure-badge phase1b">Fig 09</span>
+        <span class="figure-title">Time to Next Void: After Fluid Intake vs Control Windows</span>
+      </div>
+      <div class="figure-img-wrap">
+        <img src="figures/Fig09_time_to_void_after_drinking.png" alt="Survival-style curves showing voids arrive sooner after drinking" loading="lazy">
+      </div>
+      <div class="figure-caption">
+        <p>To further probe the intake-voiding relationship, this survival-style analysis compares the time to next urination after fluid intake versus matched control windows (no recent intake). The post-intake curve consistently leads the control curve - <strong>voids arrive sooner after drinking</strong>. The maximum separation occurs in the 30 to 150 minute range, with approximately <span class="stat">60%</span> of post-intake windows experiencing a void within 100 minutes compared to roughly 54% for controls. The curves converge by about 250 minutes, as nearly all windows eventually produce a void regardless of intake history. This confirms that fluid intake does not just correlate with voiding - it <em>accelerates</em> it.</p>
+      </div>
+    </div>
+
+    <!-- Fig08 - Lag response -->
+    <div class="figure-card" data-animate>
+      <div class="figure-header">
+        <span class="figure-badge phase1b">Fig 08</span>
+        <span class="figure-title">Fluid Intake to Urination Lag-Response Cross-Correlation</span>
+      </div>
+      <div class="figure-img-wrap">
+        <img src="figures/Fig08_intake_urination_lag_response.png" alt="Cross-correlation bar chart showing intake-void relationship sustained through 100 minutes" loading="lazy">
+      </div>
+      <div class="figure-caption">
+        <p>The cross-correlation analysis quantifies the temporal relationship between fluid intake events and urination events at various time lags. The peak correlation occurs at lag 0 (r = 0.0197), with the signal remaining above the 95% confidence bound through approximately <strong>100 minutes</strong> before dropping below significance around 110–120 minutes. The small magnitude of the correlation is expected - any single intake event is a weak predictor in isolation - but the sustained significance through 100 minutes confirms that the intake-voiding relationship operates on the timescale relevant to prediction.</p>
+      </div>
+    </div>
+
+    <!-- Fig10 & Fig11 side by side - The wearable story -->
+    <div data-animate>
+      <p class="body-text" style="margin-bottom:.5rem"><strong style="color:var(--coral)">What about wearable signals?</strong> One of the key questions this study addressed was whether physiological data from a wearable device - heart rate, heart rate variability, and activity - could predict toileting events.</p>
+    </div>
+
+    <div class="figures-row" data-animate>
+      <div class="figure-card">
+        <div class="figure-header">
+          <span class="figure-badge phase1b">Fig 10</span>
+          <span class="figure-title">Pre-Event Heart Rate &amp; HRV Trajectories</span>
+        </div>
+        <div class="figure-img-wrap">
+          <img src="figures/Fig10_pre_event_hr_hrv_trajectories.png" alt="Heart rate and HRV trajectories showing minimal difference before events" loading="lazy">
+        </div>
+        <div class="figure-caption">
+          <p>Heart rate averaged <strong>0.35 bpm lower</strong> and HRV <strong>0.35 ms higher</strong> in the 120 minutes before urination events. There is a subtle pre-event heart rate dip that is physiologically plausible - it could reflect a parasympathetic shift associated with increasing bladder pressure. But the <strong>confidence intervals overlap substantially</strong> throughout most of the trajectory. The difference is statistically detectable but clinically small.</p>
+        </div>
+      </div>
+      <div class="figure-card">
+        <div class="figure-header">
+          <span class="figure-badge phase1b">Fig 11</span>
+          <span class="figure-title">Activity Level Before Events vs Non-Event Windows</span>
+        </div>
+        <div class="figure-img-wrap">
+          <img src="figures/Fig11_activity_before_events.png" alt="Overlapping density plots showing activity levels are nearly identical" loading="lazy">
+        </div>
+        <div class="figure-caption">
+          <p>Activity levels before urination events versus non-event windows were <strong>practically indistinguishable</strong> despite reaching statistical significance (p = 5.85 × 10⁻¹²). The mean difference was just 0.061. This is a classic case of statistical significance without practical significance - the large sample size gives the test enough power to detect any difference, no matter how trivial. Activity level was not going to be a useful predictor.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fig13 - Bladder pressure proxy -->
+    <div class="figure-card" data-animate>
+      <div class="figure-header">
+        <span class="figure-badge phase1b">Fig 13</span>
+        <span class="figure-title">Simulated Bladder Pressure Proxy: Pre-Event Trajectory</span>
+      </div>
+      <div class="figure-img-wrap">
+        <img src="figures/Fig13_bladder_pressure_pre_event.png" alt="Bladder pressure proxy showing gradual rise before voiding events" loading="lazy">
+      </div>
+      <div class="figure-caption">
+        <p>This analysis used a simulated bladder pressure proxy to validate that the data captures expected pre-event physiological dynamics. The proxy shows a gradual rise in the hours before a voiding event, consistent with bladder filling mechanics. This was used for <strong>internal validation only</strong> - it confirms that the temporal structure in the data is physiologically coherent - and was explicitly excluded from all prediction models.</p>
+      </div>
+    </div>
+
+    <div class="key-finding coral" data-animate>
+      <p><strong>Key Takeaway:</strong> Cumulative fluid intake since last void emerged as the strongest non-temporal predictor, driving a <span class="stat">4× increase</span> in voiding probability. Wearable signals (HR, HRV, activity) showed statistically detectable but clinically meaningless differences - foreshadowing their failure as predictive features in the modeling phase. The predictive signal lives in what a caregiver can observe, not what a device can measure.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ████████████████████████████████████████████████
+     SECTION: FEATURE ENGINEERING
+     ████████████████████████████████████████████████ -->
+<section id="features" class="bg-white">
+  <div class="container">
+    <div data-animate>
+      <div class="section-label">Phase 2 - Feature Engineering</div>
+      <h2 class="section-title">Building the prediction engine.</h2>
+      <p class="section-subtitle">Three feature sets were constructed to answer a practically important question: does wearable data add value?</p>
+    </div>
+
+    <div class="feature-sets" data-animate data-animate-delay="1">
+      <div class="fs-box fs-a">
+        <h4>Feature Set A</h4>
+        <p><strong>54 features</strong><br>Schedule, History &amp; Intake<br><em>Caregiver-loggable data</em></p>
+      </div>
+      <div class="fs-box fs-b">
+        <h4>Feature Set B</h4>
+        <p><strong>8 features</strong><br>Heart Rate, HRV &amp; Activity<br><em>Wearable-only signals</em></p>
+      </div>
+      <div class="fs-box fs-c">
+        <h4>Feature Set C</h4>
+        <p><strong>62 features</strong><br>Everything Combined<br><em>Full multimodal set</em></p>
+      </div>
+    </div>
+
+    <div data-animate>
+      <p class="body-text">A strict temporal split ensured no data leakage: <strong>training data from 2021–2023</strong> (157,680 observations), <strong>validation data from 2024</strong> (52,704 observations), and a <strong>held-out test set from 2025</strong> (52,560 observations) that was never touched during model development. Five binary prediction targets were defined: urination within 15, 30, and 60 minutes, and bowel movement within 30 and 60 minutes.</p>
+    </div>
+
+    <!-- Fig14 & Fig15 side by side -->
+    <div class="figures-row" data-animate>
+      <div class="figure-card">
+        <div class="figure-header">
+          <span class="figure-badge phase2">Fig 14</span>
+          <span class="figure-title">Feature Correlation Heatmap: Set A</span>
+        </div>
+        <div class="figure-img-wrap">
+          <img src="figures/Fig14_feature_correlation_heatmap_setA.png" alt="Correlation heatmap showing structure within the 54 schedule and intake features" loading="lazy">
+        </div>
+        <div class="figure-caption">
+          <p>The correlation structure of Feature Set A reveals notable clusters: perfect correlations between one-hot encoded pairs (asleep flag and activity level sleeping), strong nutritional intercorrelations (fiber score, meal caloric load, and meal water content all above <strong>r = 0.89</strong>), and activity feature redundancy (30-minute and 60-minute activity means at r = 0.96). These correlations do not pose a problem for LightGBM, which handles multicollinearity natively, but they show that the 54 features contain fewer than 54 independent dimensions of information.</p>
+        </div>
+      </div>
+      <div class="figure-card">
+        <div class="figure-header">
+          <span class="figure-badge phase2">Fig 15</span>
+          <span class="figure-title">Feature Correlation Heatmap: Set B (Wearable)</span>
+        </div>
+        <div class="figure-img-wrap">
+          <img src="figures/Fig15_feature_correlation_heatmap_setB.png" alt="Correlation heatmap showing wearable features contain only 2-3 independent dimensions" loading="lazy">
+        </div>
+        <div class="figure-caption">
+          <p>The wearable feature structure is even more compressed. Heart rate and its rolling means are highly correlated (<strong>r = 0.95–0.98</strong>), as are HRV and its rolling means (r = 0.96–0.99). Heart rate and HRV are inversely correlated (r = −0.79), which is physiologically expected. The 30-minute trend features are the most independent dimensions. In total, the eight wearable features contain roughly <strong>two to three independent dimensions</strong> - not much signal to work with.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fig16 - Baseline PR curves -->
+    <div class="figure-card wide" data-animate>
+      <div class="figure-header">
+        <span class="figure-badge phase2">Fig 16</span>
+        <span class="figure-title">Baseline Model: Precision-Recall Curves on Validation Set</span>
+      </div>
+      <div class="figure-img-wrap">
+        <img src="figures/Fig16_baseline_precision_recall_curves.png" alt="Five-panel precision-recall curves establishing the hourly-rate baseline performance" loading="lazy">
+      </div>
+      <div class="figure-caption">
+        <p>Before any supervised model touches the data, this baseline establishes the performance floor. The hourly-rate baseline simply uses the historical event rate for each hour of day as its prediction - capturing circadian regularity without learning individual-level features. AUPRC values range from <strong>0.116</strong> for the hardest target (bowel 30-minute) to <strong>0.453</strong> for the easiest (urination 60-minute). The dashed lines indicate the no-skill baseline (equal to the positive class rate). Any model that claims to be useful must substantially exceed these numbers - otherwise it is adding nothing beyond what a simple clock-based schedule already knows.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ████████████████████████████████████████████████
+     SECTION: THE MODELS SPEAK
+     ████████████████████████████████████████████████ -->
+<section id="models" class="bg-cream">
+  <div class="container">
+    <div data-animate>
+      <div class="section-label">Phase 3 - Supervised Modeling</div>
+      <h2 class="section-title">The models speak.</h2>
+      <p class="section-subtitle">Thirty models. Two algorithms. Three feature sets. Five targets. One clear answer.</p>
+    </div>
+
+    <div data-animate>
+      <p class="body-text">Two supervised learning algorithms were trained on each combination of feature set and prediction target: <strong>logistic regression</strong> as an interpretable linear baseline, and <strong>LightGBM</strong> as a gradient-boosted decision tree model selected for its established performance on tabular clinical data, native handling of missing values, and compatibility with exact SHAP computation. The area under the precision-recall curve (AUPRC) served as the primary evaluation metric, chosen because it is more informative than ROC curves for imbalanced datasets where positive rates range from 3% to 24%.</p>
+    </div>
+
+    <!-- Fig22 - Feature Set Comparison (the overview) -->
+    <div class="figure-card wide" data-animate>
+      <div class="figure-header">
+        <span class="figure-badge phase3">Fig 22</span>
+        <span class="figure-title">Model Comparison: AUPRC Across Feature Sets and Prediction Targets</span>
+      </div>
+      <div class="figure-img-wrap">
+        <img src="figures/Fig22_feature_set_comparison.png" alt="Grouped bar chart showing Set A matches Set C while Set B fails on all targets" loading="lazy">
+      </div>
+      <div class="figure-caption">
+        <p>This is the summary view of the entire modeling experiment. <strong>LightGBM with Feature Set A</strong> (schedule, history, and intake) consistently produced the best results, with AUPRC improvements ranging from <span class="stat">36% to over 110%</span> above the hourly-rate baseline. The most striking finding is what is <em>not</em> in this chart: Feature Set A and Feature Set C are virtually identical - within 0.003 AUPRC on every target. Adding wearable features to the caregiver-logged features added nothing. And Feature Set B alone performed <strong>worse than the simple hourly-rate baseline</strong> by 10–25% across all targets.</p>
+      </div>
+    </div>
+
+    <!-- Fig17 & Fig18 side by side -->
+    <div class="figures-row" data-animate>
+      <div class="figure-card">
+        <div class="figure-header">
+          <span class="figure-badge phase3">Fig 17</span>
+          <span class="figure-title">Precision-Recall Curves: Urination Targets</span>
+        </div>
+        <div class="figure-img-wrap">
+          <img src="figures/Fig17_precision_recall_all_models_urination.png" alt="PR curves for urination targets showing Sets A and C dominating" loading="lazy">
+        </div>
+        <div class="figure-caption">
+          <p>These precision-recall curves tell the full story for urination prediction. Across all three time horizons (15, 30, and 60 minutes), Feature Sets A and C produce <strong>nearly overlapping curves</strong>, both substantially above the baseline. Feature Set B sits at the bottom. Wearable data alone cannot predict toileting events for this individual.</p>
+        </div>
+      </div>
+      <div class="figure-card">
+        <div class="figure-header">
+          <span class="figure-badge phase3">Fig 18</span>
+          <span class="figure-title">Precision-Recall Curves: Bowel Targets</span>
+        </div>
+        <div class="figure-img-wrap">
+          <img src="figures/Fig18_precision_recall_all_models_bowel.png" alt="PR curves for bowel targets following the same pattern as urination" loading="lazy">
+        </div>
+        <div class="figure-caption">
+          <p>The bowel movement results follow the same pattern, though at lower overall performance levels due to the lower event frequency (1.5 per day vs 6.0). Sets A and C still substantially outperform the baseline, and Set B still fails. The consistency of this finding across <strong>all five targets</strong> strengthens the conclusion that wearable signals do not add predictive value for this individual.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fig19 - Feature Importance -->
+    <div class="figure-card" data-animate>
+      <div class="figure-header">
+        <span class="figure-badge phase3">Fig 19</span>
+        <span class="figure-title">Top 20 Features: LightGBM Feature Importance (Gain)</span>
+      </div>
+      <div class="figure-img-wrap">
+        <img src="figures/Fig19_feature_importance_lightgbm.png" alt="Horizontal bar chart showing hour of day, minutes since last urination, minutes until sleep, and cumulative water intake as the top four features" loading="lazy">
+      </div>
+      <div class="figure-caption">
+        <p>When we look inside the best-performing model (LightGBM on the combined Feature Set C), the feature importance ranking is revealing. The top four features by far are: <strong>hour of day</strong> (gain: 313,000), <strong>minutes since last urination</strong> (244,000), <strong>minutes until sleep</strong> (229,000), and <strong>cumulative water intake since last void</strong> (101,000). All four are simple, interpretable, and <span class="stat">trackable without specialized equipment</span>. Wearable features appear only in the lower ranks, confirming that the model naturally learns to rely on the same schedule-and-intake signals that the feature set comparison already pointed to.</p>
+      </div>
+    </div>
+
+    <!-- Fig20 - SHAP Summary -->
+    <div class="figure-card" data-animate>
+      <div class="figure-header">
+        <span class="figure-badge phase3">Fig 20</span>
+        <span class="figure-title">SHAP Feature Importance: Mean |SHAP| Values</span>
+      </div>
+      <div class="figure-img-wrap">
+        <img src="figures/Fig20_shap_summary_plot.png" alt="SHAP bar chart showing consistent ranking with gain-based importance" loading="lazy">
+      </div>
+      <div class="figure-caption">
+        <p>The SHAP summary plot provides a complementary view of feature importance based on mean absolute SHAP values - essentially, how much each feature contributes to moving predictions away from the baseline, averaged across all predictions. The ranking is consistent with the gain-based importance: <strong>temporal and intake features dominate</strong>, wearable features are marginal. This convergence between two different importance measures strengthens confidence in the feature hierarchy.</p>
+      </div>
+    </div>
+
+    <!-- Fig21 - SHAP Beeswarm -->
+    <div class="figure-card wide" data-animate>
+      <div class="figure-header">
+        <span class="figure-badge phase3">Fig 21</span>
+        <span class="figure-title">SHAP Beeswarm Plot: Feature Value Directionality</span>
+      </div>
+      <div class="figure-img-wrap">
+        <img src="figures/Fig21_shap_beeswarm_plot.png" alt="SHAP beeswarm plot showing intuitive feature directionality" loading="lazy">
+      </div>
+      <div class="figure-caption">
+        <p>The SHAP beeswarm plot adds <em>directionality</em> to the importance picture. Each dot represents one observation, colored by the feature's value (red = high, blue = low). The patterns are intuitive and confirm the exploratory findings: <strong>longer time since last void</strong> pushes predictions positive (higher probability of an upcoming event). <strong>Higher cumulative fluid intake</strong> pushes positive. <strong>Morning hours</strong> push positive, nighttime hours push negative. These directions align perfectly with the biological and behavioral patterns identified in the exploratory analysis - the model is learning what makes physiological sense.</p>
+      </div>
+    </div>
+
+    <div class="key-finding green" data-animate>
+      <p><strong>The headline finding:</strong> LightGBM with caregiver-loggable features alone (Set A) achieved AUPRC improvements of <span class="stat">50% to 116%</span> over baseline across all five targets. Wearable signals added <em>zero</em> predictive value. The top four features - hour of day, minutes since last urination, minutes until sleep, and cumulative fluid intake - are all trackable without specialized equipment. <strong>A useful prediction tool does not require a wearable device.</strong></p>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ████████████████████████████████████████████████
+     SECTION: THE REAL TEST
+     ████████████████████████████████████████████████ -->
+<section id="test" class="bg-white">
+  <div class="container">
+    <div data-animate>
+      <div class="section-label">Phase 3b - Held-Out Test Evaluation</div>
+      <h2 class="section-title">The real test.</h2>
+      <p class="section-subtitle">Models retrained on 2021–2024, thresholds tuned on validation data, then evaluated on a completely held-out 2025 test set - never previously touched.</p>
+    </div>
+
+    <div data-animate>
+      <p class="body-text">This is the test that determines whether the patterns are real and generalizable. The models were retrained on all available data through 2024, with prediction thresholds tuned on the validation set. The 2025 test data was opened for the first and only time to assess final performance.</p>
+    </div>
+
+    <!-- Results Table -->
+    <div class="results-table-wrap" data-animate>
+      <table class="results-table">
+        <thead>
+          <tr>
+            <th>Target</th>
+            <th>Test AUPRC</th>
+            <th>Baseline</th>
+            <th>Improvement</th>
+            <th>Precision</th>
+            <th>Recall</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Urination 15 min</td><td><strong>0.3500</strong></td><td>0.1619</td><td class="imp">+116.3%</td><td>0.367</td><td>0.451</td></tr>
+          <tr><td>Urination 30 min</td><td><strong>0.4652</strong></td><td>0.2432</td><td class="imp">+91.3%</td><td>0.426</td><td>0.564</td></tr>
+          <tr><td>Urination 60 min</td><td><strong>0.6849</strong></td><td>0.4574</td><td class="imp">+49.7%</td><td>0.573</td><td>0.720</td></tr>
+          <tr><td>Bowel 30 min</td><td><strong>0.1467</strong></td><td>0.0977</td><td class="imp">+50.1%</td><td>0.161</td><td>0.489</td></tr>
+          <tr><td>Bowel 60 min</td><td><strong>0.2546</strong></td><td>0.1867</td><td class="imp">+36.4%</td><td>0.257</td><td>0.552</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Fig23 - Test PR Curves -->
+    <div class="figure-card wide" data-animate>
+      <div class="figure-header">
+        <span class="figure-badge phase3b">Fig 23</span>
+        <span class="figure-title">Test Set (2025): Precision-Recall Comparison Across Feature Sets (Urination)</span>
+      </div>
+      <div class="figure-img-wrap">
+        <img src="figures/Fig23_test_precision_recall_urination.png" alt="Three-panel PR curves on held-out 2025 test data confirming clean generalization" loading="lazy">
+      </div>
+      <div class="figure-caption">
+        <p>These three panels show the precision-recall curves on the 2025 test data for the three urination targets. The results are clear: Feature Sets A and C continue to produce nearly overlapping curves, both well above the baseline. Feature Set B remains at the bottom. The black star markers indicate the operating points at validation-tuned thresholds, confirming that the models <strong>maintain their performance on completely unseen data</strong>. Urination AUPRC improvements of 50% to 116% over baseline held up cleanly from validation to test - the patterns are real.</p>
+      </div>
+    </div>
+
+    <!-- Fig24 - Clinical Operating Points -->
+    <div class="figure-card wide" data-animate>
+      <div class="figure-header">
+        <span class="figure-badge phase3b">Fig 24</span>
+        <span class="figure-title">Clinical Operating Points: Daily Alert Breakdown &amp; Precision vs Recall</span>
+      </div>
+      <div class="figure-img-wrap">
+        <img src="figures/Fig24_clinical_operating_points.png" alt="Two-panel figure showing daily alert breakdown and precision-recall operating points" loading="lazy">
+      </div>
+      <div class="figure-caption">
+        <p>The final translation from model outputs to caregiver-relevant terms. The left panel breaks down the daily alert burden for urination targets: at the <strong>60-minute horizon</strong>, the model generates approximately <span class="stat">43 alerts per day</span>, of which 25 are true positives and 18 are false positives, capturing <span class="stat">72%</span> of all events. The right panel plots all five targets in precision-recall space, showing the achievable trade-offs. Urination targets (circles) cluster in a more favorable region than bowel targets (squares), reflecting the stronger predictive signal. Compare this to a fixed two-hour schedule, which treats every window as equally likely and cannot concentrate alerts when events are actually probable.</p>
+      </div>
+    </div>
+
+    <div class="key-finding green" data-animate>
+      <p><strong>Bottom line:</strong> At the 60-minute urination horizon, the model captured <span class="stat">72% of events</span> with a 43% false alert rate - concentrating alerts during periods when events are actually likely, rather than distributing them uniformly throughout the day. Performance generalized cleanly from validation to held-out test data, confirming the stationarity of the underlying pattern.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ████████████████████████████████████████████████
+     SECTION: WHAT THIS MEANS
+     ████████████████████████████████████████████████ -->
+<section id="impact" class="bg-navy">
+  <div class="container">
+    <div data-animate>
+      <div class="section-label">Discussion &amp; Conclusions</div>
+      <h2 class="section-title">What this means.</h2>
+    </div>
+
+    <div data-animate data-animate-delay="1">
+      <p class="body-text" style="max-width:800px">The central finding of this study is straightforward: <strong style="color:#E8A830">personalized, near-term prediction of toileting events is feasible</strong> using data that caregivers can realistically collect. No wearable device required.</p>
+    </div>
+
+    <div class="conclusion-grid" data-animate data-animate-delay="2">
+      <div class="conclusion-card">
+        <div class="num">1</div>
+        <h4>No Wearable Needed</h4>
+        <p>Feature Set A - schedule, history, and intake data alone - matched the full multimodal set on every target. Wearable signals added zero predictive value. A useful caregiver tool needs only a void log and an intake log.</p>
+      </div>
+      <div class="conclusion-card">
+        <div class="num">2</div>
+        <h4>Four Features Drive It</h4>
+        <p>Hour of day, minutes since last urination, minutes until sleep, and cumulative fluid intake since last void. All trackable without technical expertise or specialized equipment.</p>
+      </div>
+      <div class="conclusion-card">
+        <div class="num">3</div>
+        <h4>Clean Generalization</h4>
+        <p>Performance on the 2025 test set was consistent with validation results, confirming the stationarity of the underlying pattern and the validity of the temporal split design.</p>
+      </div>
+      <div class="conclusion-card">
+        <div class="num">4</div>
+        <h4>Clinically Meaningful</h4>
+        <p>The 60-minute urination model captured 72% of events, concentrating alerts when events are actually likely - a meaningful improvement over fixed-schedule prompting.</p>
+      </div>
+    </div>
+
+    <div data-animate data-animate-delay="3" style="margin-top:3rem;max-width:800px">
+      <p class="body-text" style="font-size:1.15rem;line-height:1.85;font-style:italic;color:rgba(255,255,255,.85)">For the millions of families caring for individuals with severe autism around the world, the difference between a well-timed prompt and a missed event is not a statistical abstraction. It is the difference between a calm transition to the bathroom and a distressing accident. It is the difference between a caregiver who can plan their afternoon with some confidence and one who must remain in a state of constant vigilance.</p>
+      <p class="body-text" style="margin-top:1.5rem">This study offers evidence that data-driven tools can help close that gap - and that such tools need not be expensive, complex, or dependent on specialized equipment. The path from prediction to practice is not yet complete, but the foundation is here, built from five years of one caregiver's quiet, persistent record-keeping, and the conviction that better support is possible.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ████████████████████████████████████████████████
+     FOOTER
+     ████████████████████████████████████████████████ -->
+<footer class="site-footer">
+  <div class="refs">
+    <h4>Selected References</h4>
+    <p>
+      Ali, H., Ahmed, A., Olivos, C., Khamis, K., &amp; Liu, J. (2022). Mitigating urinary incontinence condition using machine learning. <em>BMC Medical Informatics and Decision Making, 22</em>(1), Article 243.<br>
+      Simon, M., Wilkes-Gillan, S., Ryan Chen, Y.-W., et al. (2022). Toilet training interventions for children with autism spectrum disorder: A systematic review. <em>Research in Autism Spectrum Disorders, 99</em>, Article 102049.<br>
+      Lundberg, S. M., Erion, G., Chen, H., et al. (2020). From local explanations to global understanding with explainable AI for trees. <em>Nature Machine Intelligence, 2</em>(1), 56–67.<br>
+      Marsack-Topolewski, C. N., Samuel, P. S., &amp; Tarraf, W. (2021). Empirical evaluation of the association between daily living skills of adults with autism and parental caregiver burden. <em>PLOS ONE, 16</em>(1), Article e0244844.<br>
+      Nan, J., Herbert, M. S., Purpura, S., et al. (2024). Personalized machine learning-based prediction of wellbeing and empathy in healthcare professionals. <em>Sensors, 24</em>(8), Article 2640.<br>
+      Issac, A., Halemani, K., Shetty, A., et al. (2025). The global prevalence of autism spectrum disorder in children: A systematic review and meta-analysis. <em>Osong Public Health and Research Perspectives, 16</em>(1), 3–27.<br>
+      Zeidan, J., Fombonne, E., Scorah, J., et al. (2022). Global prevalence of autism: A systematic review update. <em>Autism Research, 15</em>(5), 778–790.<br>
+      Dückert, S., Gewohn, P., König, H., et al. (2023). Multidimensional burden on family caregivers of adults with autism spectrum disorder: A scoping review. <em>Review Journal of Autism and Developmental Disorders</em>.<br>
+      Wang, J., Wu, Z., Choi, S. W., et al. (2023). The dosing of mobile-based just-in-time adaptive self-management prompts for caregivers. <em>JMIR Formative Research, 7</em>, Article e43099.<br>
+      Aguilera, A., Arevalo Avalos, M., Xu, J., et al. (2024). Effectiveness of a digital health intervention leveraging reinforcement learning: Results from the DIAMANTE randomized clinical trial. <em>JMIR, 26</em>, Article e60834.<br>
+      Kline, A., Wang, H., Li, Y., et al. (2022). Multimodal machine learning in precision health: A scoping review. <em>npj Digital Medicine, 5</em>(1), Article 171.<br>
+      Li, K., Yao, S., Zhang, Z., et al. (2022). Efficient gradient boosting for prognostic biomarker discovery. <em>Bioinformatics, 38</em>(6), 1631–1638.<br>
+      Ponce-Bobadilla, A. V., Schmitt, V., et al. (2024). Practical guide to SHAP analysis. <em>Clinical and Translational Science, 17</em>(12), Article e70056.<br>
+      Cook, J., &amp; Ramadas, V. (2020). When to consult precision-recall curves. <em>The Stata Journal, 20</em>(1), 131–148.<br>
+      Williams, C. K. I. (2021). The effect of class imbalance on precision-recall curves. <em>Neural Computation, 33</em>(4), 853–857.
+    </p>
+  </div>
+  <div class="bottom">
+    <p>Kehinde Obidele &nbsp;·&nbsp; MS Health Informatics &nbsp;·&nbsp; Bouvé College of Health Sciences &nbsp;·&nbsp; Northeastern University &nbsp;·&nbsp; April 2026</p>
+    <p style="margin-top:.5rem;font-size:.7rem;opacity:.6">Built from five years of one caregiver's quiet, persistent record-keeping - and the conviction that better support is possible.</p>
+  </div>
+</footer>
+
+<!-- ████████████████████████████████████████████████
+     SCRIPTS
+     ████████████████████████████████████████████████ -->
+<script>
+// ─── Scroll Progress Bar ───
+const progressBar = document.getElementById('progressBar');
+function updateProgress() {
+  const scrollTop = window.scrollY;
+  const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+  const scrollPct = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+  progressBar.style.width = scrollPct + '%';
+}
+
+// ─── Nav scroll effect ───
+const nav = document.getElementById('mainNav');
+function updateNav() {
+  nav.classList.toggle('scrolled', window.scrollY > 80);
+}
+
+// ─── Scroll listener (combined) ───
+window.addEventListener('scroll', () => { updateProgress(); updateNav(); }, { passive: true });
+
+// ─── Mobile nav toggle ───
+document.getElementById('navToggle').addEventListener('click', () => {
+  document.getElementById('navLinks').classList.toggle('open');
+});
+
+// ─── Close mobile nav on link click ───
+document.querySelectorAll('.nav-links a').forEach(link => {
+  link.addEventListener('click', () => {
+    document.getElementById('navLinks').classList.remove('open');
+  });
+});
+
+// ─── Scroll-reveal animations ───
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+      observer.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+
+document.querySelectorAll('[data-animate]').forEach(el => observer.observe(el));
+
+// ─── Lightbox for figures ───
+document.querySelectorAll('.figure-img-wrap img').forEach(img => {
+  img.addEventListener('click', () => {
+    const overlay = document.createElement('div');
+    overlay.className = 'lightbox';
+    overlay.innerHTML = `
+      <button class="lightbox-close" aria-label="Close">&times;</button>
+      <img src="${img.src}" alt="${img.alt}">
+      <div class="lightbox-hint">Click anywhere to close</div>
+    `;
+    overlay.addEventListener('click', () => overlay.remove());
+    document.addEventListener('keydown', function handler(e) {
+      if (e.key === 'Escape') { overlay.remove(); document.removeEventListener('keydown', handler); }
+    });
+    document.body.appendChild(overlay);
+  });
+});
+
+// ─── Active nav link tracking ───
+const sections = document.querySelectorAll('section[id]');
+const navLinks = document.querySelectorAll('.nav-links a');
+const sectionObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const id = entry.target.id;
+      navLinks.forEach(link => {
+        link.classList.toggle('active', link.getAttribute('href') === '#' + id);
+      });
+    }
+  });
+}, { threshold: 0.2, rootMargin: '-60px 0px -40% 0px' });
+
+sections.forEach(section => sectionObserver.observe(section));
+
+// ─── Init ───
+updateProgress();
+updateNav();
+</script>
+</body>
+</html>
